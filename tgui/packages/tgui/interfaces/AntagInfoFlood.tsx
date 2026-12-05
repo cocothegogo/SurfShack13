@@ -116,7 +116,7 @@ const guides: Record<Form, Guide> = {
     entries: [
       {
         label: 'Starting an outbreak',
-        text: 'Flood must be enabled in your antagonist preferences, and you must be observing with ghost-role polls enabled to receive the midround offer. When selected, you begin in a placement view at an existing Blob spawn point. Move around the station and press Spawn Overseer on a clear floor away from crew. That tile becomes biomass and you take control of the first Overseer. Only one Overseer can be active or choosing a spawn at a time.',
+        text: 'Enable Flood in your antagonist preferences and observe as a ghost to receive the midround offer. This opt-in works even if general ghost-role polls are off. When selected, you begin in a placement view at an existing Blob spawn point. Move around the station and press Spawn Overseer on a clear floor away from crew. That tile becomes biomass and you take control of the first Overseer. Only one Overseer can be active or choosing a spawn at a time.',
       },
       {
         label: 'Infest Floor',

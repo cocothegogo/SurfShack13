@@ -51,6 +51,24 @@
 	qdel(growth)
 	TEST_ASSERT(!istype(locate(seed_x, seed_y, seed_z), /turf/open/floor/flood_biomass), "The biomass seed persisted after its growth was destroyed.")
 
+/// A crowded growth explains the pause and restores its full spawn warning when space opens.
+/datum/unit_test/flood_growth_pause
+
+/datum/unit_test/flood_growth_pause/Run()
+	var/obj/structure/flood_biomass/growth = allocate(/obj/structure/flood_biomass/tiny, run_loc_floor_bottom_left)
+	var/mob/living/basic/flood/combat_form/blocker = allocate(/mob/living/basic/flood/combat_form/human, run_loc_floor_bottom_left)
+	growth.max_nearby_flood = 1
+	growth.next_spawn = world.time
+	growth.process()
+	TEST_ASSERT(growth.spawn_hold_reason, "Crowding did not explain the paused spawn.")
+	TEST_ASSERT_EQUAL(growth.countdown.get_value(), "II", "A paused growth still displays seconds.")
+	qdel(blocker)
+	growth.next_spawn = world.time
+	growth.process()
+	TEST_ASSERT_NULL(growth.spawn_hold_reason, "The pause persisted after the crowd cleared.")
+	TEST_ASSERT(growth.spawn_warning_sent, "Release resumed without the warning.")
+	TEST_ASSERT(growth.next_spawn >= world.time + 10 SECONDS, "The growth skipped its full warning period.")
+
 /// Heat and burn projectiles remove biomass without destroying the original floor.
 /datum/unit_test/flood_floor_burns
 

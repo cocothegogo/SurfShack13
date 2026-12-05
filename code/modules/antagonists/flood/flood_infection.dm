@@ -110,6 +110,11 @@
 
 /mob/living/basic/flood/infestor/examine(mob/user)
 	. = ..()
+	if(latched_host && buckled == latched_host)
+		if(latched_host.stat == DEAD)
+			. += span_warning("It is converting [latched_host]. Kill the Infector before the takeover finishes to save the body.")
+		else
+			. += span_warning("It is feeding on [latched_host], not converting them. The host can resist to shake it off.")
 	if(swarm_size > 1)
 		. += span_warning("[swarm_size] Flood Infectors are moving together in this swarm.")
 

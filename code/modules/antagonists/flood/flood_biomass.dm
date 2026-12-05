@@ -25,6 +25,8 @@ GLOBAL_LIST_EMPTY(flood_mob_growths)
 	var/obj/structure/flood_biomass/growth = attached_to
 	if(!istype(growth))
 		return
+	if(growth.spawn_hold_reason)
+		return "II"
 	return round(max(0, (growth.next_spawn - world.time) / 10))
 
 /obj/effect/countdown/flood_growth/process()
@@ -95,6 +97,8 @@ GLOBAL_LIST_EMPTY(flood_mob_growths)
 	var/bz_delay = 30 SECONDS
 	/// A ready growth shudders for ten seconds before releasing a unit.
 	var/spawn_warning_sent = FALSE
+	/// Cached during the pre-spawn check; countdown rendering does not scan mobs.
+	var/spawn_hold_reason
 	var/spawn_type = /mob/living/basic/flood/carrier
 	/// Tracks this biomass's living offspring even after they leave the area.
 	var/list/spawned_flood = list()
@@ -150,7 +154,8 @@ GLOBAL_LIST_EMPTY(flood_mob_growths)
 		spread_growth()
 
 	if(world.time >= next_spawn - 10 SECONDS)
-		if(!can_spawn_flood())
+		spawn_hold_reason = get_spawn_hold_reason()
+		if(spawn_hold_reason)
 			// Keep the countdown above zero while capped; begin the full warning once room opens.
 			stop_spawn_warning()
 			next_spawn = world.time + 11 SECONDS
@@ -180,24 +185,26 @@ GLOBAL_LIST_EMPTY(flood_mob_growths)
 	spawn_warning_sent = FALSE
 	animate(src, pixel_x = initial(pixel_x), time = 0, flags = ANIMATION_END_NOW)
 
-/obj/structure/flood_biomass/proc/can_spawn_flood()
-	if(length(spawned_flood) >= max_nearby_flood || flood_ai_population(FALSE) >= FLOOD_AI_POPULATION_CAP)
-		return FALSE
+/obj/structure/flood_biomass/proc/get_spawn_hold_reason()
+	if(length(spawned_flood) >= max_nearby_flood)
+		return "This growth already has [max_nearby_flood] living offspring."
+	if(flood_ai_population(FALSE) >= FLOOD_AI_POPULATION_CAP)
+		return "The hive has reached its limit of [FLOOD_AI_POPULATION_CAP] non-Infector AI Flood."
 
 	var/nearby_flood = 0
 	for(var/mob/living/basic/flood/flood_form in range(7, src))
 		if(flood_form.stat != DEAD)
 			nearby_flood++
 			if(nearby_flood >= max_nearby_flood)
-				return FALSE
+				return "Too many Flood are within seven tiles. Move some away to make room."
 
 	var/turf/spawn_turf = get_turf(src)
 	if(!isopenturf(spawn_turf) || isspaceturf(spawn_turf))
-		return FALSE
-	return TRUE
+		return "There is no suitable turf beneath this growth."
+	return null
 
 /obj/structure/flood_biomass/proc/spawn_flood()
-	if(!can_spawn_flood())
+	if(get_spawn_hold_reason())
 		return FALSE
 	var/turf/spawn_turf = get_turf(src)
 	var/mob/living/basic/flood/new_flood = flood_try_spawn_ai(spawn_type, spawn_turf)
@@ -245,7 +252,10 @@ GLOBAL_LIST_EMPTY(flood_mob_growths)
 /obj/structure/flood_biomass/examine(mob/user)
 	. = ..()
 	if(isobserver(user) || istype(user, /mob/living/basic/flood))
-		. += span_notice("The countdown shows when this growth will release a Flood Carrier. It shakes during the final 10 seconds; crowding holds the timer until a spawn is possible.")
+		if(spawn_hold_reason)
+			. += span_warning("Carrier release paused (II): [spawn_hold_reason]")
+		else
+			. += span_notice("The countdown shows when this growth will release a Flood Carrier. It shakes during the final 10 seconds.")
 	var/health_ratio = get_integrity() / max_integrity
 	if(health_ratio > 0.66)
 		. += span_notice("It looks very healthy.")
